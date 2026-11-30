@@ -1,0 +1,245 @@
+<title>とびっきりうれしいね カラオケガイド</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbfaf7;--fg:#1f1d1a;--sub:#6b665e;--line:#e4dfd6;--card:#fff;--accent:#c2410c;--sung:#ea580c;--bar1:#f59e0b;--bar2:#fb923c;--chord:#2563eb;--rollbg:#fff;--rollalt:#f5f3ef;--grid:#e8e4dc;}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1917;--fg:#ece8e1;--sub:#a39d93;--line:#36332e;--card:#24221f;--accent:#fb923c;--sung:#fb923c;--bar1:#d97706;--bar2:#ea580c;--chord:#60a5fa;--rollbg:#24221f;--rollalt:#2b2926;--grid:#3a3733;}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:16px max(14px,env(safe-area-inset-right)) 40px max(14px,env(safe-area-inset-left))}
+h1{font-size:1.35rem;margin:0 0 2px;text-wrap:balance}
+.lead{color:var(--sub);margin:0 0 12px;font-size:.9rem}
+.ctrl{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 8px;border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+button{font:inherit;font-size:.92rem;font-weight:600;padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;touch-action:manipulation;min-height:44px}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+label{font-size:.9rem;color:var(--sub);display:inline-flex;gap:6px;align-items:center;min-height:36px}
+input[type=checkbox]{width:18px;height:18px}
+#status{color:var(--sub);font-size:.85rem;margin-top:4px;min-height:1.3em;font-variant-numeric:tabular-nums}
+.kara{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 14px}
+.chords{display:flex;align-items:baseline;gap:12px;margin-bottom:6px}
+.chords .now{font-size:2rem;font-weight:700;color:var(--chord);min-width:3.2em;font-variant-numeric:tabular-nums}
+.chords .nx{font-size:.95rem;color:var(--sub)}
+.cur{font-size:1.55rem;font-weight:700;letter-spacing:.04em;line-height:1.5;min-height:2.4em;word-break:break-all}
+.cur span{color:var(--fg);transition:color .08s}
+.cur span.on{color:var(--sung)}
+.cur span.ext{color:var(--sub);font-weight:400}
+.cur span.ext.on{color:var(--sung)}
+.nxl{font-size:1rem;color:var(--sub);min-height:1.6em;margin-top:2px}
+.roll{margin-top:12px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--rollbg)}
+#rc{display:block;width:100%;touch-action:pan-y}
+h2{font-size:1.05rem;margin:22px 0 6px}
+.lines{display:flex;flex-direction:column;gap:6px}
+.lines button{text-align:left;font-weight:500;border-radius:10px;padding:8px 12px;font-size:.95rem;display:flex;gap:10px;align-items:baseline}
+.lines button small{color:var(--sub);font-size:.8rem;min-width:2.8em;font-variant-numeric:tabular-nums}
+.lines button.cur-line{border-color:var(--accent)}
+.paper{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 4px;overflow-x:auto}
+.paper .hl{fill:#ea580c}
+.help{margin-top:22px;border-top:1px solid var(--line);padding-top:10px;font-size:.88rem;color:var(--sub)}
+.help ul{padding-left:1.2em;margin:6px 0}
+.omake{display:block;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--accent);font-weight:600;text-decoration:none}
+</style>
+<main>
+<h1>とびっきりうれしいね　カラオケガイド</h1>
+<p class="lead">曲を流すと、今歌う所の歌詞がオレンジ色に変わり、下の帯で音の高さとコードが流れます。</p>
+
+<div class="ctrl">
+  <div class="row">
+    <button class="main" id="pFull">▶ 伴奏つきで流す</button>
+    <button id="pVoc">▶ 歌だけ</button>
+    <button id="stop">■ 止める</button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="wch"> コードの音</label>
+    <label><input type="checkbox" id="wmel"> メロディの電子音</label>
+  </div>
+  <div id="status">止まっています</div>
+</div>
+
+<div class="kara">
+  <div class="chords"><span class="now" id="chNow">–</span><span class="nx" id="chNx"></span></div>
+  <div class="cur" id="cur"></div>
+  <div class="nxl" id="nxl"></div>
+</div>
+
+<div class="roll"><canvas id="rc"></canvas></div>
+
+<a class="omake" href="kashi.html">おまけ：カードごとに歌詞の変わる所（合言葉つき） ›</a>
+<h2>歌詞（押すとそこから流れます）</h2>
+<div class="lines" id="lines"></div>
+
+<h2>五線譜とコード</h2>
+<div class="paper"><div id="paper"></div></div>
+
+<div class="help">
+  <ul>
+    <li>帯の棒が音の高さ、上の青い文字がコードです。縦の赤い線のところが今です。</li>
+    <li>コードは伴奏から機械で拾った、弾きやすい簡単なコードです（ヘ長調）。</li>
+    <li>「コードの音」「メロディの電子音」は、流す前に選んでください。</li>
+    <li>スマホのマナーモード中は音が出ないことがあります。</li>
+  </ul>
+</div>
+</main>
+<audio id="aFull" src="uta2_full.mp3" preload="auto"></audio>
+<audio id="aVoc" src="uta2.mp3" preload="auto"></audio>
+<script src="https://cdn.jsdelivr.net/npm/abcjs@6.4.4/dist/abcjs-basic-min.js"></script>
+<script>
+const K = {"U": 0.13910716987815783, "off": 0.8524532641037494, "qpm": 107.83053104407419, "abc": "X:1\nT:\nM:4/4\nL:1/16\nQ:1/4=108\nK:F\n%%stretchlast 1\nz3E1 \"F\"F2C2- | C1C1G2- \"C\"G1F2G1- G1A1A1B1- \"Dm\"B1A1G1G1 | F4 \"F\"F2E2- E3D1- \"B♭\"D2D2 | A3A1 \"F\"G1F2C1- C2C1B1- \"Gm\"B2A1F1- |\nw: きょ う は | * き て * く れ * て _ あ * り が と | う _ そ * あ * えた | だ け で _ う * れ し * い の |\nF1F1G2- \"C\"G4- G1E2F1- \"Dm\"F4 | B3G1- \"C\"G4 A4 G3G1- | G2F2- \"Dm\"F1F3- F2C2 \"B♭\"C3F1- | F1G3 \"C\"A4 F4- \"F\"F4- |\nw: * で す * * ま だ * | か ぜ * ふ く ま | * ま * に * ば な う | * た く んも * |\nF1z3 z3C1 C2F1D1 \"B♭\"E1F1F2- | F2G1A1 \"C\"G2D1E1- E1D1E1D1 \"Am\"C2C1C1- | C1C1F1F1- \"Dm\"F3F1 F1F2D1 \"Gm\"F2E1F1- | F1F1G2- \"C\"G2C2 F1G3 \"F\"F2F2- |\nw: * あ し た は な う た | * ま じ り い い * こ と お き る と | * い い ね * た し か ち ぐ は ぐ | * で も * ば な う た く |\nF2B1G1- G2A2- A2F2- \"B♭\"F1B3- | B3d1 \"C\"c2F2- F4 \"Am\"G3B1- | B2F2- \"Dm\"F1F3- F1z3 \"Gm\"z1D3- | D1E3 F4- F4- \"C\"F4- |\nw: * ん も * _ * そ * う | * く るく る * ま わっ | * て * _ * あ | * り がとう * * |\nF6z2 z4 \"F\"E1F1C2- | C1C1G2- \"C/E\"G2F1F1- F1G1F2 \"Dm\"A1B1A1G1- | G1F3 \"Am\"F2F2- F2A2 \"B♭\"C4 | D4 \"Am\"C3C1- C2G2- \"Gm\"G2B2 |\nw: * きょ う は | * き い * て く * れ て あ り が と | * う _ み * て く | れ て _ * あり * が |\nA3G1- \"C\"G1G3- G1z3 \"F\"F3C1- | C1G2G1- \"C/E\"G1F1G2 F1G2F1 \"Dm\"A1B1A1G1- | G1F3 \"Am\"F2F2- F1G1F2 \"B♭\"c3F1- | F2F1C1 \"Am\"D2F2- F1F2D1- \"C\"D2F1F1 |\nw: と う * _ * こ んど | * も き * て く れ た ら あ り が と | * う _ に * も さ ん に | * も と びっ き * り う * れ し |\nG1F3- \"F\"F3C1- C2C1C1 \"B♭\"D2F2- | F2F1E1- E1F3 F3B1- \"F\"B3A1- | A2F2- \"C\"F3F1 G1F3- \"F\"F8- \"C\"F4 | z4 \"F\"z4 |\nw: い ね * し * た _ を む | * い て * も わ らっ * て | * い * よ う _ * * | |", "lines": [[[3, 1, 64, "きょ"], [4, 2, 65, "う"], [6, 3, 60, "は"], [9, 1, 60, "き"], [10, 3, 67, "て"], [13, 2, 65, "く"], [15, 2, 67, "れ"], [17, 1, 69, "て"], [18, 1, 69, "_"], [19, 2, 70, "あ"], [21, 1, 69, "り"], [22, 1, 67, "が"], [23, 1, 67, "と"], [24, 4, 65, "う"], [28, 2, 65, "_"]], [[30, 5, 64, "そ"], [35, 3, 62, "あ"], [38, 2, 62, "えた"], [40, 3, 69, "だ"], [43, 1, 69, "け"], [44, 1, 67, "で"], [45, 2, 65, "_"], [47, 3, 60, "う"], [50, 1, 60, "れ"], [51, 3, 70, "し"], [54, 1, 69, "い"], [55, 2, 65, "の"], [57, 1, 65, "で"], [58, 7, 67, "す"]], [[65, 2, 64, "ま"], [67, 5, 65, "だ"], [72, 3, 70, "か"], [75, 5, 67, "ぜ"], [80, 4, 69, "ふ"], [84, 3, 67, "く"], [87, 3, 67, "ま"], [90, 3, 65, "ま"], [93, 5, 65, "に"], [98, 2, 60, "ば"], [100, 3, 60, "な"], [103, 2, 65, "う"], [105, 3, 67, "た"], [108, 4, 69, "く"], [112, 9, 65, "んも"]], [[127, 1, 60, "あ"], [128, 2, 60, "し"], [130, 1, 65, "た"], [131, 1, 62, "は"], [132, 1, 64, "な"], [133, 1, 65, "う"], [134, 4, 65, "た"], [138, 1, 67, "ま"], [139, 1, 69, "じ"], [140, 2, 67, "り"], [142, 1, 62, "い"], [143, 2, 64, "い"], [145, 1, 62, "こ"], [146, 1, 64, "と"], [147, 1, 62, "お"], [148, 2, 60, "き"], [150, 1, 60, "る"], [151, 2, 60, "と"], [153, 1, 60, "い"], [154, 1, 65, "い"], [155, 4, 65, "ね"]], [[159, 1, 65, "た"], [160, 1, 65, "し"], [161, 2, 65, "か"], [163, 1, 62, "ち"], [164, 2, 65, "ぐ"], [166, 1, 64, "は"], [167, 2, 65, "ぐ"], [169, 1, 65, "で"], [170, 4, 67, "も"], [174, 2, 60, "ば"], [176, 1, 65, "な"], [177, 3, 67, "う"], [180, 2, 65, "た"], [182, 4, 65, "く"], [186, 1, 70, "ん"], [187, 3, 67, "も"], [190, 4, 69, "_"]], [[194, 3, 65, "そ"], [197, 6, 70, "う"], [203, 1, 74, "く"], [204, 2, 72, "るく"], [206, 6, 65, "る"], [212, 3, 67, "ま"], [215, 3, 70, "わっ"], [218, 3, 65, "て"], [221, 4, 65, "_"], [229, 4, 62, "あ"], [233, 3, 64, "り"], [236, 18, 65, "がとう"]], [[260, 1, 64, "きょ"], [261, 1, 65, "う"], [262, 3, 60, "は"], [265, 1, 60, "き"], [266, 4, 67, "い"], [270, 1, 65, "て"], [271, 2, 65, "く"], [273, 1, 67, "れ"], [274, 2, 65, "て"], [276, 1, 69, "あ"], [277, 1, 70, "り"], [278, 1, 69, "が"], [279, 2, 67, "と"], [281, 3, 65, "う"], [284, 2, 65, "_"]], [[286, 4, 65, "み"], [290, 2, 69, "て"], [292, 4, 60, "く"], [296, 4, 62, "れ"], [300, 3, 60, "て"], [303, 3, 60, "_"], [306, 4, 67, "あり"], [310, 2, 70, "が"], [312, 3, 69, "と"], [315, 2, 67, "う"], [317, 4, 67, "_"]], [[324, 3, 65, "こ"], [327, 2, 60, "んど"], [329, 2, 67, "も"], [331, 2, 67, "き"], [333, 1, 65, "て"], [334, 2, 67, "く"], [336, 1, 65, "れ"], [337, 2, 67, "た"], [339, 1, 65, "ら"], [340, 1, 69, "あ"], [341, 1, 70, "り"], [342, 1, 69, "が"], [343, 2, 67, "と"], [345, 3, 65, "う"], [348, 2, 65, "_"]], [[350, 3, 65, "に"], [353, 1, 67, "も"], [354, 2, 65, "さ"], [356, 3, 72, "ん"], [359, 3, 65, "に"], [362, 1, 65, "も"], [363, 1, 60, "と"], [364, 2, 62, "びっ"], [366, 3, 65, "き"], [369, 2, 65, "り"], [371, 3, 62, "う"], [374, 1, 65, "れ"], [375, 1, 65, "し"], [376, 1, 67, "い"], [377, 6, 65, "ね"]], [[383, 3, 60, "し"], [386, 1, 60, "た"], [387, 1, 60, "_"], [388, 2, 62, "を"], [390, 4, 65, "む"], [394, 1, 65, "い"], [395, 2, 64, "て"], [397, 3, 65, "も"], [400, 3, 65, "わ"], [403, 4, 70, "らっ"], [407, 3, 69, "て"], [410, 5, 65, "い"], [415, 1, 65, "よ"], [416, 1, 67, "う"], [417, 15, 65, "_"]]], "ch": [[4, 8, "F", [53, 57, 60]], [12, 8, "C", [48, 52, 55]], [20, 8, "Dm", [50, 53, 57]], [28, 8, "F", [53, 57, 60]], [36, 8, "B♭", [46, 50, 53]], [44, 8, "F", [53, 57, 60]], [52, 8, "Gm", [43, 46, 50]], [60, 8, "C", [48, 52, 55]], [68, 8, "Dm", [50, 53, 57]], [76, 16, "C", [48, 52, 55]], [92, 8, "Dm", [50, 53, 57]], [100, 8, "B♭", [46, 50, 53]], [108, 8, "C", [48, 52, 55]], [116, 16, "F", [53, 57, 60]], [132, 8, "B♭", [46, 50, 53]], [140, 8, "C", [48, 52, 55]], [148, 8, "Am", [45, 48, 52]], [156, 8, "Dm", [50, 53, 57]], [164, 8, "Gm", [43, 46, 50]], [172, 8, "C", [48, 52, 55]], [180, 16, "F", [53, 57, 60]], [196, 8, "B♭", [46, 50, 53]], [204, 8, "C", [48, 52, 55]], [212, 8, "Am", [45, 48, 52]], [220, 8, "Dm", [50, 53, 57]], [228, 16, "Gm", [43, 46, 50]], [244, 16, "C", [48, 52, 55]], [260, 8, "F", [53, 57, 60]], [268, 8, "C/E", [52, 55, 60]], [276, 8, "Dm", [50, 53, 57]], [284, 8, "Am", [45, 48, 52]], [292, 8, "B♭", [46, 50, 53]], [300, 8, "Am", [45, 48, 52]], [308, 8, "Gm", [43, 46, 50]], [316, 8, "C", [48, 52, 55]], [324, 8, "F", [53, 57, 60]], [332, 8, "C/E", [52, 55, 60]], [340, 8, "Dm", [50, 53, 57]], [348, 8, "Am", [45, 48, 52]], [356, 8, "B♭", [46, 50, 53]], [364, 8, "Am", [45, 48, 52]], [372, 8, "C", [48, 52, 55]], [380, 8, "F", [53, 57, 60]], [388, 16, "B♭", [46, 50, 53]], [404, 8, "F", [53, 57, 60]], [412, 8, "C", [48, 52, 55]], [420, 8, "F", [53, 57, 60]], [428, 8, "C", [48, 52, 55]], [436, 4, "F", [53, 57, 60]]]};
+const U = K.U, OFF = K.off;
+const $ = id => document.getElementById(id);
+const st = $('status');
+const LINES = K.lines; // [[s,d,midi,ly],...]
+const CH = K.ch;       // [[s,d,name,midis],...]
+const lineStart = LINES.map(l => l[0][0]);
+const lineEnd = LINES.map(l => l[l.length-1][0]+l[l.length-1][1]);
+let audio = null, ctx = null, master = null, raf = 0, timer = null, curLine = -2;
+
+// ---- lyric list ----
+const fmt = s => { s = Math.max(0, s); return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'); };
+const lineText = l => l.map(n => n[3]==='_' ? 'ー' : n[3]).join('');
+LINES.forEach((l,i) => {
+  const b = document.createElement('button');
+  const sm = document.createElement('small'); sm.textContent = fmt(OFF + l[0][0]*U);
+  const sp = document.createElement('span'); sp.textContent = lineText(l);
+  b.append(sm, sp); b.onclick = () => play($('aFull'), '伴奏つき', OFF + l[0][0]*U - 1.2);
+  $('lines').appendChild(b);
+});
+
+// ---- karaoke text ----
+function setLine(i){
+  if (i === curLine) return; curLine = i;
+  const cur = $('cur'); cur.textContent = '';
+  [...$('lines').children].forEach((b,j) => b.classList.toggle('cur-line', j===i));
+  if (i < 0 || i >= LINES.length){ $('nxl').textContent = i < 0 ? '♪ ' + lineText(LINES[0]) : ''; return; }
+  LINES[i].forEach(n => { const s = document.createElement('span'); s.textContent = n[3]==='_' ? 'ー' : n[3]; if (n[3]==='_') s.className='ext'; cur.appendChild(s); });
+  $('nxl').textContent = i+1 < LINES.length ? '次：' + lineText(LINES[i+1]) : '';
+}
+function lineAt(u){
+  let i = -1; for (let k=0;k<LINES.length;k++) if (u >= lineStart[k] - 1) i = k;
+  if (i < 0) return -1;
+  if (u > lineEnd[i] + 2 && i+1 < LINES.length) return -1 - (i+1); // 間奏: 次の行を予告
+  return i;
+}
+function updText(u){
+  let i = lineAt(u);
+  if (i <= -2){ const nx = -1 - i; // 行と行の間
+    if (curLine !== 1000+nx){ curLine = 1000+nx; $('cur').textContent=''; $('nxl').textContent = '次：' + lineText(LINES[nx]); [...$('lines').children].forEach(b=>b.classList.remove('cur-line')); }
+    return;
+  }
+  setLine(i);
+  if (i >= 0) [...$('cur').children].forEach((s,k) => s.classList.toggle('on', u >= LINES[i][k][0]));
+}
+function updChord(u){
+  let j = -1; for (let k=0;k<CH.length;k++) if (CH[k][0] <= u) j = k;
+  $('chNow').textContent = j >= 0 ? CH[j][2] : '–';
+  $('chNx').textContent = j+1 < CH.length ? '次 ' + CH[j+1][2] : '';
+}
+
+// ---- roll ----
+const cv = $('rc'), cx = cv.getContext('2d');
+const MLO = 58, MHI = 76, RH = 10, TOPL = 26, PXU = 13; // PXU: 16分音符1つの幅
+let CW = 0, CHH = TOPL + (MHI-MLO+1)*RH + 18;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function sizeRoll(){
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  CW = cv.parentElement.clientWidth;
+  cv.width = CW*dpr; cv.height = CHH*dpr; cv.style.height = CHH+'px';
+  cx.setTransform(dpr,0,0,dpr,0,0);
+}
+const ALL = LINES.flat();
+function drawRoll(u){
+  const C = {bg:css('--rollbg'), alt:css('--rollalt'), grid:css('--grid'), b1:css('--bar1'), b2:css('--bar2'), ch:css('--chord'), fg:css('--fg'), sub:css('--sub'), sung:css('--sung')};
+  const px0 = CW*0.28, x = s => px0 + (s - u)*PXU, y = m => TOPL + (MHI - m)*RH;
+  cx.fillStyle = C.bg; cx.fillRect(0,0,CW,CHH);
+  for (let m=MLO; m<=MHI; m++) if ([1,3,6,8,11].includes(m%12)){ cx.fillStyle = C.alt; cx.fillRect(0,y(m),CW,RH); }
+  const u0 = Math.floor(u - px0/PXU) - 1, u1 = Math.ceil(u + (CW-px0)/PXU) + 1;
+  for (let k = Math.ceil(u0/4)*4; k <= u1; k += 4){
+    cx.strokeStyle = C.grid; cx.lineWidth = k%16===0 ? 1.6 : 0.8;
+    cx.beginPath(); cx.moveTo(x(k)+.5, TOPL); cx.lineTo(x(k)+.5, CHH); cx.stroke();
+  }
+  // chords lane
+  cx.font = 'bold 14px system-ui,sans-serif'; cx.textBaseline = 'middle';
+  CH.forEach(([s,d,name]) => { if (s+d < u0 || s > u1) return;
+    cx.fillStyle = C.ch; cx.globalAlpha = .12; cx.fillRect(x(s)+1, 3, d*PXU-2, TOPL-6); cx.globalAlpha = 1;
+    cx.fillText(name, Math.max(x(s)+5, Math.min(px0+4, x(s+d)-30)), TOPL/2); });
+  // notes
+  cx.font = 'bold 12px "Hiragino Sans","Yu Gothic UI",sans-serif'; cx.textBaseline = 'alphabetic';
+  ALL.forEach(([s,d,m,ly], i) => { if (s+d < u0 || s > u1) return;
+    const on = u >= s && u < s+d;
+    cx.fillStyle = on ? C.sung : (u >= s+d ? C.b1 : C.b2); cx.globalAlpha = u >= s+d ? .45 : 1;
+    cx.fillRect(x(s)+1, y(m)+1, Math.max(3, d*PXU-2), RH-2); cx.globalAlpha = 1;
+    if (ly !== '_'){ cx.fillStyle = on ? C.sung : C.fg; cx.fillText(ly, x(s)+1, y(m)-2); }
+  });
+  cx.strokeStyle = '#dc2626'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(px0, 0); cx.lineTo(px0, CHH); cx.stroke();
+}
+
+// ---- sound ----
+const hz = m => 440*Math.pow(2,(m-69)/12);
+function tone(t, dur, midi, vol, type){
+  if (dur <= 0) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.value = hz(midi);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t+0.015);
+  g.gain.exponentialRampToValueAtTime(vol*0.6, t+Math.min(dur,0.3));
+  g.gain.setValueAtTime(vol*0.6, t+Math.max(dur-0.04,0.02));
+  g.gain.linearRampToValueAtTime(0, t+dur+0.03);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+dur+0.05);
+}
+function schedule(t0, uFrom, chv){
+  if ($('wch').checked) CH.forEach(([s,d,,ns]) => { if (s+d <= uFrom) return; const a = Math.max(s, uFrom);
+    ns.forEach(m => tone(t0 + a*U, (s+d-a)*U*0.97, m, chv, 'sine')); });
+  if ($('wmel').checked) ALL.forEach(([s,d,m]) => { if (s < uFrom) return; tone(t0 + s*U, d*U*0.95, m, 0.18, 'triangle'); });
+}
+
+// ---- score ----
+const visual = ABCJS.renderAbc('paper', K.abc, {add_classes:true, staffwidth: Math.max(300, $('paper').clientWidth - 30), wrap:{minSpacing:1.6, maxSpacing:2.6, preferredMeasuresPerLine: $('paper').clientWidth < 560 ? 2 : 4}, paddingleft:6, paddingright:6, format:{gchordfont:'sans-serif 14', vocalfont:'sans-serif 13'}})[0];
+let lastEls = [];
+function clearHl(){ lastEls.forEach(g=>g.forEach(e=>e.classList.remove('hl'))); lastEls = []; }
+function startScore(sec){
+  timer = new ABCJS.TimingCallbacks(visual, {qpm:K.qpm, eventCallback: ev => { clearHl(); if (!ev) return null; ev.elements.forEach(g=>g.forEach(e=>e.classList.add('hl'))); lastEls = ev.elements; return null; }});
+  timer.start(Math.max(0, sec), 'seconds');
+}
+
+// ---- transport ----
+function stopAll(msg){
+  cancelAnimationFrame(raf); raf = 0;
+  if (master){ try{ master.disconnect(); }catch(e){} master = null; }
+  if (timer){ timer.stop(); timer = null; }
+  [$('aFull'), $('aVoc')].forEach(a => a.pause());
+  audio = null; clearHl();
+  st.textContent = msg || '止まっています';
+}
+let scoreWait = 0;
+function play(a, name, from){
+  stopAll(); clearTimeout(scoreWait);
+  ctx = ctx || new (window.AudioContext||window.webkitAudioContext)(); ctx.resume();
+  from = Math.max(0, from || 0);
+  a.currentTime = from;
+  st.textContent = '読み込み中…';
+  a.play().then(() => {
+    audio = a;
+    master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    const t0 = ctx.currentTime + OFF - a.currentTime;
+    schedule(t0, (a.currentTime - OFF)/U, a === $('aFull') ? 0.12 : 0.07);
+    const sec = a.currentTime - OFF;
+    if (sec >= 0) startScore(sec); else scoreWait = setTimeout(() => { if (audio === a) startScore(0); }, -sec*1000);
+    const label = name + ($('wch').checked ? '＋コード' : '') + ($('wmel').checked ? '＋電子音' : '');
+    const loop = () => {
+      if (audio !== a) return;
+      const u = (a.currentTime - OFF)/U;
+      updText(u); updChord(u); drawRoll(u);
+      st.textContent = label + '　' + fmt(a.currentTime) + ' / ' + fmt(a.duration || 0);
+      if (a.ended){ stopAll('おわり'); return; }
+      raf = requestAnimationFrame(loop);
+    };
+    loop();
+  }).catch(e => { st.textContent = '再生できませんでした：' + e.message; });
+}
+$('pFull').onclick = () => play($('aFull'), '伴奏つき', 0);
+$('pVoc').onclick = () => play($('aVoc'), '歌だけ', 0);
+$('stop').onclick = () => stopAll();
+function idle(){ const u = -4; updText(u); updChord(u); drawRoll(u); }
+sizeRoll(); idle();
+window.addEventListener('resize', () => { sizeRoll(); if (!audio) idle(); });
+</script>
