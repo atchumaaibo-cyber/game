@@ -20,7 +20,7 @@
 ## 道具
 
 - [パンデミック 2卓そろえ山札](games/pandemic/README.md)（`games/pandemic/index.html`）… ボードゲームを2卓で同じカード順で遊ぶためのスマホ用ページ
-- [とびっきりうれしいね カラオケガイド](games/tobikkiri-karaoke/README.md)（`games/tobikkiri-karaoke/index.html`）… スマホで歌に合わせて歌詞と五線譜を追えるページ。おまけの歌詞の変わる所は合言葉つき
+- [とびっきりうれしいね カラオケガイド](games/tobikkiri-karaoke/README.md)（`games/tobikkiri-karaoke/index.html`）… スマホで歌に合わせて歌詞と五線譜を追えるページ
 
 ## ブラウザで遊ぶ（GitHub Pages）
 
