@@ -17,6 +17,8 @@
 - [ユウマクエスト](games/yuma-quest/README.md)（`games/yuma-quest/index.html`）
 - [犬FPS](games/dog-fps/README.md)（`games/dog-fps/index.html`）
 
+- [おつかいメモ](games/otsukai-memo/README.md)（`games/otsukai-memo/index.html`）… ワーキングメモリで遊ぶ記憶ゲーム。4モード・名前ごとの記録つき
+
 ## 道具
 
 - [パンデミック 2卓そろえ山札](games/pandemic/README.md)（`games/pandemic/index.html`）… ボードゲームを2卓で同じカード順で遊ぶためのスマホ用ページ
