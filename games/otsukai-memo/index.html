@@ -1,0 +1,156 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>おつかいメモ</title>
+<meta name="claude:search" content="覚えた買い物を順番どおりに選ぶ、記憶の遊びのブラウザゲーム。ふつう・じゃまあり・寄り道あり・ループ封じの4モードで、何個まで覚えていられたかを名前ごとに記録して比べる。大きな文字のパーティーゲーム。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4dc,#1c1912);--ink:light-dark(#2b2214,#f5ecd8);--acc:light-dark(#e2602b,#ff8a55);--card:light-dark(#fff,#2a251b);--line:light-dark(#ecd9ad,#4a3f2b);--ok:light-dark(#2f8f4e,#5fd184);--ng:light-dark(#c8352b,#ff7a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "M PLUS Rounded 1c",sans-serif;overflow-x:clip}
+.wrap{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:8px 0 4px;font-weight:800}
+.lead{margin:0 0 14px}
+.stage{background:var(--card);border:3px solid var(--line);border-radius:24px;min-height:380px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.big{font-size:clamp(44px,11vw,96px);font-weight:800;line-height:1.1}
+.mid{font-size:clamp(20px,4vw,28px);font-weight:800}
+.small{font-size:14px;opacity:.8}
+button,select,input{font:inherit;font-size:17px}
+button{min-height:48px;padding:0 20px;border-radius:24px;border:2px solid var(--acc);background:var(--acc);color:#fff;font-weight:800;cursor:pointer}
+button.ghost{background:transparent;color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%;max-width:640px}
+.grid button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;min-height:64px;font-size:19px;padding:4px}
+.grid button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.picked{min-height:36px;font-weight:800}
+.dots{display:flex;gap:6px}.dots i{width:14px;height:14px;border-radius:50%;background:var(--line)}.dots i.f{background:var(--acc)}
+input,select{min-height:44px;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card);color:var(--ink);width:9em}
+table{border-collapse:collapse;width:100%;margin-top:8px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}th{font-size:14px}
+td.n{font-weight:800;font-size:22px}
+.bar{height:10px;background:var(--acc);border-radius:5px}
+h2{font-size:22px;margin:26px 0 4px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+@media (prefers-reduced-motion:no-preference){.pop{animation:p .25s ease-out}@keyframes p{from{transform:scale(.8);opacity:0}}}
+</style></head><body><div class="wrap">
+<h1>おつかいメモ</h1>
+<p class="lead">買うものが1つずつ出てきます。全部見たら、同じ順番で選んでね。成功するたびに1個ずつ増えます。2回まちがえたら終わり。「何個まで頭に置いておけたか」を比べる遊びです。モードは4つ。途中でやめたいときは「最初に戻る」。</p>
+<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="ghost" id="top">最初に戻る</button></div>
+<div class="stage" id="st"></div>
+<h2>記録表</h2>
+<p class="small">数字は「順番どおりに言えた一番多い個数」。ふつう・じゃまあり・寄り道あり・ループ封じの4つを比べると、その人の覚え方のクセが見えてきます。遊びなので、診断ではありません。</p>
+<div style="overflow-x:auto"><table id="tb"></table></div>
+<p class="small">記録はこのブラウザの中だけに残ります。</p>
+</div>
+<script>{
+const ITEMS=["にんじん","牛乳","たまご","食パン","豆腐","バナナ","ネギ","納豆","トマト","ヨーグルト","きゅうり","ちくわ","りんご","カレー粉","しめじ","電池","ティッシュ","洗剤","ゴミ袋","切手"];
+const MODES={normal:"ふつう",jama:"じゃまあり",yori:"寄り道あり",fuji:"ループ封じ"};
+let S;try{S=JSON.parse(localStorage.getItem("otsukai")||"null")}catch(e){}
+if(!S||!S.rec)S={rec:{}};delete S.names;
+let RUN=0;
+const save=()=>{try{localStorage.setItem("otsukai",JSON.stringify(S))}catch(e){}};
+const st=document.getElementById("st"),tb=document.getElementById("tb");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const alive=()=>G&&G.run===RUN;
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let G=null;
+
+function table(){
+  const keys=Object.keys(MODES);
+  const max=Math.max(8,...Object.keys(S.rec).flatMap(n=>keys.map(k=>(S.rec[n]||{})[k]?.best||0)));
+  tb.innerHTML="<tr><th>だれ</th>"+keys.map(k=>`<th>${MODES[k]}</th>`).join("")+"</tr>"+
+  (Object.keys(S.rec).length?"":"<tr><td colspan='5' class='small'>まだ記録はありません</td></tr>")+Object.keys(S.rec).map(n=>"<tr><td>"+esc(n)+"</td>"+keys.map(k=>{const r=(S.rec[n]||{})[k];return r?`<td><span class="n">${r.best}</span>個${r.forgot?`<div class="small">${esc(r.forgot)}</div>`:""}<div class="bar" style="width:${r.best/max*100}%"></div></td>`:"<td class='small'>まだ</td>"}).join("")+"</tr>").join("");
+}
+
+function home(){
+  RUN++;G=null;
+  const names=Object.keys(S.rec);
+  st.innerHTML=`<div class="mid">だれが挑戦する？</div>
+  <div class="row"><label>名前 <input id="nm" list="nl" autocomplete="off" placeholder="ニックネーム"></label><datalist id="nl">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+  <label>モード <select id="md">${Object.entries(MODES).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label></div>
+  <div class="small" id="desc"></div>
+  <div class="row"><button id="go">スタート</button><button class="ghost" id="clr">記録を全部消す</button></div><div class="small" id="warn"></div>`;
+  const md=document.getElementById("md"),desc=document.getElementById("desc"),nm=document.getElementById("nm");
+  const d=()=>{desc.textContent={normal:"見たらすぐ答える。",jama:"見終わったあと、計算問題を2問はさんでから答える（途中で話しかけられるやつ）。",yori:"覚えている途中で別の用事（数字タッチ）が割り込む。戻ったら続きを覚えて、最後に答える。最初に1つ「おやくそく」を頼まれるので忘れずに。",fuji:"見ている間ずっと「ら・ら・ら」と声に出し続ける（自分ルール）。頭の中でくり返すループが使えないので、素の力に近くなる。"}[md.value]};
+  md.onchange=d;d();
+  document.getElementById("go").onclick=()=>{const w=nm.value.trim();if(!w){document.getElementById("warn").textContent="名前を入れてね";nm.focus();return}G={who:w.slice(0,20),mode:md.value,n:3,miss:0,best:0,forgot:0,kept:0,run:RUN};round()};
+  document.getElementById("clr").onclick=()=>{const b=document.getElementById("clr");if(b.dataset.c){S.rec={};save();table();home()}else{b.dataset.c=1;b.textContent="本当に全部消す？もう一度押す"}};
+}
+
+async function round(){
+  if(!alive())return;
+  const list=shuf(ITEMS).slice(0,G.n);
+  st.innerHTML=`<div class="mid">${esc(G.who)}の番　${G.n}個</div>${G.mode==="fuji"?`<div class="mid">見てる間ずっと「ら・ら・ら」と言い続けてね</div>`:""}<div class="big">よーい</div>`;
+  await wait(1300);if(!alive())return;
+  if(G.mode==="yori"){st.innerHTML=`<div class="mid">おやくそく</div><div class="big pop">答えたら<br>「戸締まり」を押す</div><div class="small">覚えておいてね。もう言わないよ。</div>`;await wait(2600);if(!alive())return}
+  const half=Math.ceil(list.length/2);
+  for(let i=0;i<list.length;i++){
+    if(G.mode==="yori"&&i===half){await yorimichi();if(!alive())return;await whereWas(i,list.length);if(!alive())return}
+    st.innerHTML=`<div class="small">${i+1} / ${list.length}</div><div class="big pop">${list[i]}</div>`;
+    if(!alive())return;await wait(1300);if(!alive())return;st.innerHTML=`<div class="small">${i+1} / ${list.length}</div><div class="big">　</div>`;await wait(250);
+  }
+  if(G.mode==="jama"){for(let q=0;q<2;q++){await jama(q);if(!alive())return}}
+  if(!alive())return;
+  recall(list);
+}
+
+function jama(q){return new Promise(res=>{
+  const a=2+Math.floor(Math.random()*8),b=3+Math.floor(Math.random()*9),ans=a+b;
+  const ch=shuf([ans,ans+1,ans-2].map(String));
+  st.innerHTML=`<div class="small">ちょっと待って！ 計算 ${q+1} / 2</div><div class="big">${a} ＋ ${b} は？</div><div class="row">${ch.map(c=>`<button data-v="${c}">${c}</button>`).join("")}</div><div class="small" id="fb"></div>`;
+  st.querySelectorAll("button").forEach(bt=>bt.onclick=async()=>{const ok=bt.dataset.v==ans;document.getElementById("fb").innerHTML=ok?"<span class='ok'>正解</span>":`<span class='ng'>答えは${ans}</span>`;st.querySelectorAll("button").forEach(x=>x.disabled=true);await wait(600);if(alive())res()});
+})}
+
+function yorimichi(){return new Promise(res=>{
+  const nums=shuf([1,2,3,4,5,6,7,8]);let next=1;const t0=Date.now();
+  const draw=()=>{st.innerHTML=`<div class="small">ピンポーン！ 宅配です。先にこっちを片付けて</div><div class="mid">1から8まで順番にタッチ</div><div class="grid">${nums.map(n=>`<button data-n="${n}" ${n<next?"class='on' disabled":""}>${n}</button>`).join("")}</div>`;
+    st.querySelectorAll(".grid button").forEach(b=>b.onclick=()=>{if(+b.dataset.n===next){next++;if(next>8){st.innerHTML=`<div class="big pop">片付いた！</div><div class="small">${((Date.now()-t0)/1000).toFixed(1)}秒</div>`;setTimeout(()=>alive()&&res(),900)}else draw()}})};
+  draw();
+})}
+
+function whereWas(i,n){return new Promise(res=>{
+  const ch=shuf([i,i-1,i+1].filter(x=>x>=1&&x<=n)).slice(0,3);
+  st.innerHTML=`<div class="mid">さて、さっきは何個目まで見てた？</div><div class="row">${ch.map(c=>`<button data-v="${c}">${c}個目</button>`).join("")}</div><div class="small" id="fb"></div>`;
+  st.querySelectorAll("button").forEach(bt=>bt.onclick=async()=>{const ok=+bt.dataset.v===i;document.getElementById("fb").innerHTML=ok?"<span class='ok'>正解。続きからいくよ</span>":`<span class='ng'>${i}個目まで見てたよ。続きからいくよ</span>`;st.querySelectorAll("button").forEach(x=>x.disabled=true);await wait(1100);if(alive())res()});
+})}
+
+function recall(list){
+  const opts=shuf([...list,...shuf(ITEMS.filter(x=>!list.includes(x))).slice(0,Math.max(0,12-list.length))]);
+  const pick=[];
+  const draw=()=>{
+    st.innerHTML=`<div class="mid">順番どおりに選んでね</div><div class="picked">${pick.map(esc).join(" → ")||"　"}</div>
+    <div class="grid">${opts.map(o=>`<button class="${pick.includes(o)?"on":""}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+    <div class="row"><button class="ghost" id="undo">1つ戻す</button><button id="ok" ${pick.length?"":"disabled"}>これで答える（${pick.length}/${list.length}）</button></div>`;
+    st.querySelectorAll(".grid button").forEach(b=>b.onclick=()=>{const o=b.dataset.o;if(pick.includes(o))pick.splice(pick.indexOf(o),1);else if(pick.length<list.length)pick.push(o);draw()});
+    document.getElementById("undo").onclick=()=>{pick.pop();draw()};
+    document.getElementById("ok").onclick=()=>judge(list,pick);
+  };draw();
+}
+
+function judge(list,pick){
+  const ok=list.length===pick.length&&list.every((x,i)=>x===pick[i]);
+  const right=list.map((x,i)=>`<span class="${pick[i]===x?"ok":"ng"}">${x}</span>`).join(" → ");
+  if(ok){G.best=G.n;G.n++;G.miss=0}else G.miss++;
+  const end=G.miss>=2;
+  st.innerHTML=`<div class="big pop ${ok?"ok":"ng"}">${ok?"できた！":"しょんない！"}</div><div class="small">正解：${right}</div>
+  ${end?"":`<div class="small">${ok?`次は${G.n}個`:`もう1回だけ${G.n}個`}</div>`}
+  <div class="dots">${[0,1].map(i=>`<i class="${i<G.miss?"f":""}"></i>`).join("")}</div>
+  <div class="row"><button id="nx">${end?"結果へ":"つぎへ"}</button>${G.mode==="yori"?'<button class="ghost" id="lk">戸締まり</button>':""}</div><div class="small" id="lkm"></div>`;
+  let locked=false;
+  if(G.mode==="yori")document.getElementById("lk").onclick=e=>{locked=true;e.target.disabled=true;document.getElementById("lkm").textContent="戸締まりした"};
+  document.getElementById("nx").onclick=async()=>{
+    if(G.mode==="yori"){if(locked)G.kept++;else{G.forgot++;st.innerHTML=`<div class="big pop ng">戸締まり<br>忘れてた！</div><div class="small">おやくそく、どこ行った？</div>`;await wait(1800);if(!alive())return}}
+    end?result():round()};
+}
+
+function result(){
+  const r=(S.rec[G.who]=S.rec[G.who]||{});const prev=r[G.mode]?.best||0;
+  if(G.best>=prev)r[G.mode]={best:G.best,forgot:G.mode==="yori"?`戸締まり ${G.kept}/${G.kept+G.forgot}`:""};save();table();
+  st.innerHTML=`<div class="mid">${esc(G.who)}・${MODES[G.mode]}</div><div class="big pop">${G.best}個</div>
+  ${G.mode==="yori"?`<div class="mid">戸締まり ${G.kept} / ${G.kept+G.forgot} 回</div>`:""}<div class="small">${G.best>prev&&prev?"自己ベスト更新！":G.best?"ここまで頭に置いておけた。えらい。":"0個でも、挑戦できたのがえらい。"}</div>
+  <div class="row"><button id="hm">もう一度・次の人</button></div>`;G=null;
+  document.getElementById("hm").onclick=home;
+}
+document.getElementById("top").onclick=home;
+table();home();
+}</script></body></html>
