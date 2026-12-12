@@ -46,6 +46,8 @@ const MODES=[
  {k:"yori",name:"寄り道あり",desc:"覚えている途中で別の用事が割り込みます。戻ったら続きを覚えて、最後に答えます。最初に1つ「おやくそく」を頼まれるので忘れずに。"},
  {k:"fuji",name:"ループ封じ",desc:"見ている間ずっと「ら・ら・ら」と声に出し続けてください。頭の中でくり返すのは禁止です。"}];
 const SIZES=[3,4];
+const ENDPOINT="https://script.google.com/macros/s/AKfycbz8XOthmBFB-1Ay6PI0YqASIdeYPJRimmArTXeZUdZZ6Hl7yqpn2B1gdCKHcIF_LMyiQw/exec";
+const send=o=>{try{fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};
 const KEY="otsukai_log_v1";
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}};
 const store=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
@@ -68,7 +70,7 @@ function saveSession(){
 }
 
 function home(){
-  if(G)saveSession();
+  if(G&&G.trials.length){saveSession();send({id:G.id,name:G.name,at:G.at,done:false,trials:G.trials})}
   RUN++;G=null;lead.hidden=false;st.style.alignItems="";st.style.textAlign="";
   st.innerHTML=`<div class="mid">名前（ニックネーム）を入れてね</div>
   <input id="nm" autocomplete="off" maxlength="20" placeholder="ニックネーム" style="width:min(320px,100%)">
@@ -158,6 +160,7 @@ function lockCheck(){return new Promise(res=>{
 
 function finish(){
   saveSession();
+  send({id:G.id,name:G.name,at:G.at,done:true,trials:G.trials});
   const code="おつかいメモ:"+encode({id:G.id,name:G.name,at:G.at,done:true,trials:G.trials});
   const pt=t=>t.ok?(t.n===3?10:15):0;
   const total=G.trials.reduce((a,t)=>a+pt(t),0);
@@ -168,7 +171,7 @@ function finish(){
   <div class="mid">合計 <span style="font-size:1.8em">${total}</span> / 100点</div>
   <div class="mid" style="color:var(--acc)">${msg}</div>
   <div class="scroll" style="max-width:560px"><table><tr><th>モード</th><th>3個（10点）</th><th>4個（15点）</th><th>小計</th></tr>${rows}</table></div>
-  <div class="small">自分のスマホで遊んだ人は、下のボタンでコードをコピーして、あっちに送ってね。</div>
+  <div class="small">記録は自動であっちに届きます。うまく届かないときだけ、下のボタンでコードをコピーして送ってね。</div>
   <div class="row"><button id="cp">送る用のコードをコピー</button></div><div class="small" id="cpm"></div>`;
   document.getElementById("cp").onclick=async()=>{const m=document.getElementById("cpm");try{await navigator.clipboard.writeText(code);m.textContent="コピーしました"}catch(e){m.innerHTML="コピーできなかったので、これを長押しでコピーしてね<br><code>"+esc(code)+"</code>"}};
 }
