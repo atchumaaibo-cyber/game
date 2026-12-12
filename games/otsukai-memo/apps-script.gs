@@ -1,4 +1,4 @@
-// おつかいメモの記録を受け取る（v2：くらべモード対応）
+// おつかいメモの記録を受け取る（v3：くらべ＝5個×3回、最初から言えた数）
 function doPost(e) {
   var d = JSON.parse(e.postData.contents);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -8,9 +8,10 @@ function doPost(e) {
 
   if (d.kind === 'kurabe') {
     var kb = ss.getSheetByName('くらべ') || ss.insertSheet('くらべ');
-    if (kb.getLastRow() === 0) kb.appendRow(['受信日時','ID','名前','開始','完了','ふつう限界','ラララ限界','差','ふつう最初から言えた最大','ラララ最初から言えた最大','回数']);
-    var b = d.best || ['',''], p = d.prefix || ['',''];
-    kb.appendRow([now, d.id, d.name, d.at, d.done ? '完了' : '途中', b[0], b[1], (b[0] !== '' && b[1] !== '') ? b[0] - b[1] : '', p[0], p[1], (d.trials || []).length]);
+    if (kb.getLastRow() === 0) kb.appendRow(['受信日時','ID','名前','開始','完了','ふつう1回目','ふつう2回目','ふつう3回目','ラララ1回目','ラララ2回目','ラララ3回目','ふつう平均','ラララ平均','差']);
+    var pr = d.prefixes || [[],[]], av = d.avg || ['',''];
+    var three = function(a){ return [0,1,2].map(function(i){ return a[i] === undefined ? '' : a[i]; }); };
+    kb.appendRow([now, d.id, d.name, d.at, d.done ? '完了' : '途中'].concat(three(pr[0]), three(pr[1]), [av[0], av[1], (av[0] !== '' && av[1] !== '') ? Math.round((av[0] - av[1]) * 10) / 10 : '']));
   } else {
     var sum = ss.getSheetByName('合計') || ss.insertSheet('合計');
     if (sum.getLastRow() === 0) sum.appendRow(['受信日時','ID','名前','開始','完了','合計点','ふつう3','ふつう4','じゃまあり3','じゃまあり4','寄り道あり3','寄り道あり4','ループ封じ3','ループ封じ4']);

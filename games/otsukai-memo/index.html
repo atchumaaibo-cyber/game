@@ -122,46 +122,48 @@ async function trial(m,n){
   T.answer=pick;T.ok=list.every((x,i)=>x===pick[i]);T.hit=list.filter((x,i)=>x===pick[i]).length;T.prefix=(()=>{let k=0;while(k<n&&pick[k]===list[k])k++;return k})();
   if(m.k==="yori"){T.lock=await lockCheck();if(!alive())return}
   G.trials.push(T);G.step++;saveSession();
-  st.innerHTML=`<div class="big pop ${T.ok?"ok":"ng"}">${T.ok?"できた！":"しょんない！"}</div>${m.k==="yori"&&!T.lock?`<div class="mid ng">戸締まり忘れてた！</div>`:""}<div class="row"><button id="nx">つぎへ</button></div>`;
+  st.innerHTML=G.kind==="kurabe"?`<div class="small">最初から順番どおりに</div><div class="big pop">${T.prefix}個</div><div class="small">正解：${list.map(esc).join(" → ")}</div><div class="row"><button id="nx">つぎへ</button></div>`:`<div class="big pop ${T.ok?"ok":"ng"}">${T.ok?"できた！":"しょんない！"}</div>${m.k==="yori"&&!T.lock?`<div class="mid ng">戸締まり忘れてた！</div>`:""}<div class="row"><button id="nx">つぎへ</button></div>`;
   document.getElementById("nx").onclick=G.kind==="kurabe"?()=>kNext(T):intro;
 }
 
-// くらべ：ふつうとラララで、何個までいけるか（2個から、できたら1個ずつ増える。同じ個数で2回まちがえたら終わり）
-const KMAX=10;
+// くらべ：5個を見て、最初から何個目まで順番どおりに言えたかを、ふつうとラララで3回ずつ
+const KN=5,KT=3;
 function kurabe(){
   if(G&&G.trials.length){saveSession();send(payload(false))}
   RUN++;G=null;delete document.body.dataset.mode;st.classList.remove("intro");lead.hidden=true;st.style.alignItems="";st.style.textAlign="";
   st.innerHTML=`<div class="mid">ふつう と ラララ くらべ</div>
-  <div style="max-width:560px">2個から始めて、できたら1個ずつ増えます。同じ個数で2回まちがえたら、そのモードは終わり。ふつうのあとに、「ら・ら・ら」と言い続けるループ封じで同じことをします。</div>
+  <div style="max-width:560px">毎回5個出てきます。最初から順番どおりに、覚えているところまで選んでね（途中まででOK）。ふつうで3回、そのあと「ら・ら・ら」と言い続けるループ封じで3回やります。</div>
   <input id="nm" autocomplete="off" maxlength="20" placeholder="ニックネーム" style="width:min(320px,100%)">
   <div class="row"><button id="go">はじめる</button></div><div class="small" id="warn"></div>`;
   const nm=document.getElementById("nm");
   document.getElementById("go").onclick=()=>{const w=nm.value.trim();if(!w){document.getElementById("warn").textContent="名前を入れてね";nm.focus();return}
-    G={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:w,at:`くらべ ${now()}`,run:RUN,step:0,trials:[],plan:[0,3],kind:"kurabe",mi:0,n:2,miss:0,best:[0,0]};kIntro()};
+    G={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:w,at:`くらべ ${now()}`,run:RUN,step:0,trials:[],plan:[0,3],kind:"kurabe",mi:0};kIntro()};
 }
 function kIntro(){
   if(!alive())return;
   const m=MODES[G.plan[G.mi]];document.body.dataset.mode=m.k;st.classList.add("intro");
-  st.innerHTML=`<div class="small">くらべ ${G.mi+1} / 2</div><div class="big pop">${m.name}</div><div style="max-width:560px">${m.desc}</div><div class="small">2個から始めて、できたら1個ずつ増えます</div><div class="row"><button id="ok">はじめる</button></div>`;
-  document.getElementById("ok").onclick=()=>{st.classList.remove("intro");trial(m,G.n)};
+  st.innerHTML=`<div class="small">くらべ ${G.mi+1} / 2</div><div class="big pop">${m.name}</div><div style="max-width:560px">${m.desc}</div><div class="small">5個 × 3回。最初から順番どおりに、覚えているところまで選んでね</div><div class="row"><button id="ok">はじめる</button></div>`;
+  document.getElementById("ok").onclick=()=>{st.classList.remove("intro");trial(m,KN)};
 }
 function kNext(T){
   if(!alive())return;
-  if(T.ok){G.best[G.mi]=Math.max(G.best[G.mi],T.n);G.miss=0;G.n++}else G.miss++;
-  if(G.miss>=2||G.n>KMAX){G.mi++;G.n=2;G.miss=0;if(G.mi>=2)return kFinish();return kIntro()}
-  trial(MODES[G.plan[G.mi]],G.n);
+  const m=MODES[G.plan[G.mi]];
+  if(G.trials.filter(t=>t.mode===m.k).length>=KT){G.mi++;if(G.mi>=2)return kFinish();return kIntro()}
+  trial(m,KN);
 }
-const payload=done=>{const o={id:G.id,name:G.name,at:G.at,done,trials:G.trials};if(G.kind==="kurabe"){o.kind="kurabe";o.best=G.best;o.prefix=G.plan.map(i=>Math.max(0,...G.trials.filter(t=>t.mode===MODES[i].k).map(t=>t.prefix||0)))}return o};
+const kPre=k=>G.trials.filter(t=>t.mode===k).map(t=>t.prefix||0);
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:0;
+const payload=done=>{const o={id:G.id,name:G.name,at:G.at,done,trials:G.trials};if(G.kind==="kurabe"){o.kind="kurabe";o.prefixes=G.plan.map(i=>kPre(MODES[i].k));o.avg=o.prefixes.map(avg)}return o};
 function kFinish(){
   delete document.body.dataset.mode;
   const o=payload(true);G.step=99;saveSession();send(o);
-  const [a,b]=G.best,[pa,pb]=o.prefix,d=a-b;
+  const [pa,pb]=o.prefixes,[a,b]=o.avg,d=Math.round((a-b)*10)/10;
   G=null;
   st.innerHTML=`<div class="big pop">おつかれさま！</div>
-  <div class="row" style="gap:28px"><div><div class="small">ふつう</div><div class="big">${a}個</div></div><div><div class="small">ラララ</div><div class="big">${b}個</div></div></div>
+  <div class="small">5個のうち、最初から順番どおりに言えた数（3回の平均）</div>
+  <div class="row" style="gap:28px"><div><div class="small">ふつう</div><div class="big">${a}</div><div class="small">${pa.join("・")}</div></div><div><div class="small">ラララ</div><div class="big">${b}</div><div class="small">${pb.join("・")}</div></div></div>
   <div class="mid">差は <span style="color:var(--acc);font-size:1.6em">${d}</span> 個</div>
-  <div class="small">最初から順番どおりに言えた最大：ふつう ${pa}個 / ラララ ${pb}個</div>
-  <div class="small">${d>=2?"頭の中のループに、かなり助けられているタイプかも":d===1?"ループの助けは、ふつうくらい":"ループがなくても、あまり変わらないタイプかも"}（遊びなので診断ではありません）</div>`;
+  <div class="small">${d>=2?"頭の中のループに、かなり助けられているタイプかも":d>=1?"ループの助けは、ふつうくらい":"ループがなくても、あまり変わらないタイプかも"}（遊びなので診断ではありません）</div>`;
 }
 
 function yorimichi(){return new Promise(res=>{
