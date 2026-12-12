@@ -54,7 +54,7 @@ const MODES=[
  {k:"fuji",name:"ループ封じ",desc:"見ている間ずっと「ら・ら・ら」と声に出し続けてください。頭の中でくり返すのは禁止です。"}];
 const SIZES=[3,4];
 const ENDPOINT="https://script.google.com/macros/s/AKfycbz8XOthmBFB-1Ay6PI0YqASIdeYPJRimmArTXeZUdZZ6Hl7yqpn2B1gdCKHcIF_LMyiQw/exec";
-const send=o=>{try{fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(o),keepalive:true}).catch(()=>{})}catch(e){}};
+const send=o=>{try{const body=JSON.stringify(o);if(navigator.sendBeacon&&navigator.sendBeacon(ENDPOINT,new Blob([body],{type:"text/plain;charset=utf-8"})))return true;fetch(ENDPOINT,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body,keepalive:true}).catch(()=>{});return true}catch(e){return false}};
 const KEY="otsukai_log_v1";
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return[]}};
 const store=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
@@ -68,12 +68,12 @@ const encode=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const decode=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/^.*?:/,"").trim()))));
 let RUN=0,G=null;
 const alive=()=>G&&G.run===RUN;
-const steps=()=>`<div class="steps">${Array.from({length:8},(_,i)=>`<i class="${i<G.step?"f":""}"></i>`).join("")}</div>`;
+const steps=()=>`<div class="steps">${Array.from({length:G.plan.length*2},(_,i)=>`<i class="${i<G.step?"f":""}"></i>`).join("")}</div>`;
 
 function saveSession(){
   if(!G||!G.trials.length)return;
   const all=load().filter(x=>x.id!==G.id);
-  all.push({id:G.id,name:G.name,at:G.at,done:G.step>=8,trials:G.trials});store(all);
+  all.push({id:G.id,name:G.name,at:G.at,done:G.step>=G.plan.length*2,trials:G.trials});store(all);
 }
 
 function home(){
@@ -86,16 +86,16 @@ function home(){
   <div class="small">ふつう → じゃまあり → 寄り道あり → ループ封じ（それぞれ3個と4個で1回ずつ）</div>`;
   const nm=document.getElementById("nm");
   document.getElementById("go").onclick=()=>{const w=nm.value.trim();if(!w){document.getElementById("warn").textContent="名前を入れてね";nm.focus();return}
-    G={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:w,at:now(),run:RUN,step:0,trials:[]};intro()};
+    G={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:w,at:now(),run:RUN,step:0,trials:[],plan:[0,1,2,3]};intro()};
 }
 
 function intro(){
   if(!alive())return;
-  if(G.step>=8)return finish();
-  const m=MODES[Math.floor(G.step/2)];document.body.dataset.mode=m.k;
+  if(G.step>=G.plan.length*2)return finish();
+  const m=MODES[G.plan[Math.floor(G.step/2)]];document.body.dataset.mode=m.k;
   if(G.step%2===0){
     lead.hidden=true;st.classList.add("intro");
-    st.innerHTML=`${steps()}<div class="small">モード ${Math.floor(G.step/2)+1} / 4</div><div class="big pop">${m.name}</div><div style="max-width:560px">${m.desc}</div><div class="row"><button id="ok">はじめる</button></div>`;
+    st.innerHTML=`${steps()}<div class="small">${G.ura?"裏メニュー":`モード ${Math.floor(G.step/2)+1} / 4`}</div><div class="big pop">${m.name}</div><div style="max-width:560px">${m.desc}</div><div class="row"><button id="ok">はじめる</button></div>`;
     document.getElementById("ok").onclick=()=>{st.classList.remove("intro");trial(m,SIZES[0])};
   }else trial(m,SIZES[1]);
 }
@@ -173,11 +173,12 @@ function finish(){
   const code="おつかいメモ:"+encode({id:G.id,name:G.name,at:G.at,done:true,trials:G.trials});
   const pt=t=>t.ok?(t.n===3?10:15):0;
   const total=G.trials.reduce((a,t)=>a+pt(t),0);
-  const msg=total>=70?"King of お使い<br>もう言うことがありません。王様です。神様です！":total>=60?"おどろき！<br>お使いマスター！":total>=50?"すごいね～":"ここまでやりきったのがえらい！";
-  const rows=MODES.map(m=>`<tr><td>${m.name}</td>${SIZES.map(n=>{const t=G.trials.find(x=>x.mode===m.k&&x.n===n);return `<td><span class="${t&&t.ok?"ok":"ng"}">${t&&t.ok?"○":"×"}</span> ${n}個 ${t?pt(t):0}点</td>`}).join("")}<td><b>${G.trials.filter(x=>x.mode===m.k).reduce((a,t)=>a+pt(t),0)}点</b></td></tr>`).join("");
+  const full=!G.ura;const max=G.plan.length*25;
+  const msg=!full?"裏メニュー、おつかれさま！":total>=70?"King of お使い<br>もう言うことがありません。王様です。神様です！":total>=60?"おどろき！<br>お使いマスター！":total>=50?"すごいね～":"ここまでやりきったのがえらい！";
+  const rows=G.plan.map(i=>MODES[i]).map(m=>`<tr><td>${m.name}</td>${SIZES.map(n=>{const t=G.trials.find(x=>x.mode===m.k&&x.n===n);return `<td><span class="${t&&t.ok?"ok":"ng"}">${t&&t.ok?"○":"×"}</span> ${n}個 ${t?pt(t):0}点</td>`}).join("")}<td><b>${G.trials.filter(x=>x.mode===m.k).reduce((a,t)=>a+pt(t),0)}点</b></td></tr>`).join("");
   G=null;
   st.innerHTML=`<div class="big pop">おつかれさま！</div>
-  <div class="mid">合計 <span style="font-size:1.8em">${total}</span> / 100点</div>
+  <div class="mid">合計 <span style="font-size:1.8em">${total}</span> / ${max}点</div>
   <div class="mid" style="color:var(--acc)">${msg}</div>
   <div class="scroll" style="max-width:560px"><table><tr><th>モード</th><th>3個（10点）</th><th>4個（15点）</th><th>小計</th></tr>${rows}</table></div>
   <div class="small">記録は自動であっちに届きます。うまく届かないときだけ、下のボタンでコードをコピーして送ってね。</div>
@@ -212,8 +213,32 @@ function kanri(){
     store(cur);kanri();document.getElementById("msg").textContent=`${n}人分取りこみました${bad?`（読めなかった行 ${bad}）`:""}`};
 }
 
-function route(){if(location.hash==="#kanri")kanri();else home()}
-document.getElementById("top").onclick=()=>{if(location.hash==="#kanri")location.hash="";else home()};
+// デバッグ：URLの末尾に #debug。最後まで遊んだことにして送る
+function debug(){
+  RUN++;G=null;delete document.body.dataset.mode;st.classList.remove("intro");lead.hidden=true;
+  st.innerHTML=`<div class="mid">デバッグ：テスト送信</div><div class="small">8問ぶんの仮の記録を「デバッグ」という名前でスプレッドシートに送ります。</div><div class="row"><button id="dbg">テスト送信</button></div><div class="small" id="dm"></div>`;
+  document.getElementById("dbg").onclick=()=>{
+    const trials=MODES.flatMap((m,i)=>SIZES.map(n=>{const items=shuf(ITEMS).slice(0,n);const ok=Math.random()<.5;const t={mode:m.k,n,items,answer:ok?items:items.slice().reverse(),ok,hit:ok?n:0,sec:3.2};if(m.k==="jama")t.calc=2;if(m.k==="yori"){t.yoriSec=5.1;t.where=true;t.lock=ok}return t}));
+    const o={id:"dbg"+Date.now().toString(36),name:"デバッグ",at:"デバッグ "+now(),done:true,trials};
+    const ok=send(o);document.getElementById("dm").textContent=ok?`送りました（${now()}）。数秒後にスプレッドシートの「合計」と「詳細」を見てね`:"送れませんでした（このブラウザでは送信できない）";
+  };
+}
+
+// 裏メニュー：URLの末尾に #ura を付けて開く
+function ura(){
+  if(G&&G.trials.length){saveSession();send({id:G.id,name:G.name,at:G.at,done:false,trials:G.trials})}
+  RUN++;G=null;delete document.body.dataset.mode;st.classList.remove("intro");lead.hidden=true;st.style.alignItems="";st.style.textAlign="";
+  st.innerHTML=`<div class="mid">裏メニュー：1つのモードだけ遊ぶ</div>
+  <input id="nm" autocomplete="off" maxlength="20" placeholder="ニックネーム" style="width:min(320px,100%)">
+  <div class="row">${MODES.map((m,i)=>`<button data-i="${i}" style="background:${["#e08a00","#3157d5","#22874a","#c2337a"][i]};border-color:transparent">${m.name}</button>`).join("")}</div>
+  <div class="small" id="warn">選んだモードを3個と4個で1回ずつ（25点満点）</div>`;
+  const nm=document.getElementById("nm");
+  st.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const w=nm.value.trim();if(!w){document.getElementById("warn").textContent="名前を入れてね";nm.focus();return}
+    const i=+b.dataset.i;G={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:w,at:`裏（${MODES[i].name}） ${now()}`,run:RUN,step:0,trials:[],plan:[i],ura:true};intro()});
+}
+
+function route(){if(location.hash==="#debug")debug();else if(location.hash==="#kanri")kanri();else if(location.hash==="#ura")ura();else home()}
+document.getElementById("top").onclick=()=>{if(location.hash==="#kanri")location.hash="";else if(location.hash==="#ura")ura();else home()};
 addEventListener("hashchange",route);
 route();
 }</script></body></html>
