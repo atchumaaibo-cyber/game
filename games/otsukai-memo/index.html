@@ -68,7 +68,7 @@ const encode=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 const decode=s=>JSON.parse(decodeURIComponent(escape(atob(s.replace(/^.*?:/,"").trim()))));
 let RUN=0,G=null;
 const alive=()=>G&&G.run===RUN;
-const steps=()=>`<div class="steps">${Array.from({length:G.plan.length*2},(_,i)=>`<i class="${i<G.step?"f":""}"></i>`).join("")}</div>`;
+const steps=()=>G.kind==="kurabe"?"":`<div class="steps">${Array.from({length:G.plan.length*2},(_,i)=>`<i class="${i<G.step?"f":""}"></i>`).join("")}</div>`;
 
 function saveSession(){
   if(!G||!G.trials.length)return;
@@ -78,7 +78,7 @@ function saveSession(){
 
 function home(){
   delete document.body.dataset.mode;st.classList.remove("intro");
-  if(G&&G.trials.length){saveSession();send({id:G.id,name:G.name,at:G.at,done:false,trials:G.trials})}
+  if(G&&G.trials.length){saveSession();send(payload(false))}
   RUN++;G=null;lead.hidden=false;st.style.alignItems="";st.style.textAlign="";
   st.innerHTML=`<div class="mid">名前（ニックネーム）を入れてね</div>
   <input id="nm" autocomplete="off" maxlength="20" placeholder="ニックネーム" style="width:min(320px,100%)">
@@ -119,11 +119,49 @@ async function trial(m,n){
   const t0=Date.now();
   const pick=await recall(list);if(!alive())return;
   T.sec=+((Date.now()-t0)/1000).toFixed(1);
-  T.answer=pick;T.ok=list.every((x,i)=>x===pick[i]);T.hit=list.filter((x,i)=>x===pick[i]).length;
+  T.answer=pick;T.ok=list.every((x,i)=>x===pick[i]);T.hit=list.filter((x,i)=>x===pick[i]).length;T.prefix=(()=>{let k=0;while(k<n&&pick[k]===list[k])k++;return k})();
   if(m.k==="yori"){T.lock=await lockCheck();if(!alive())return}
   G.trials.push(T);G.step++;saveSession();
   st.innerHTML=`<div class="big pop ${T.ok?"ok":"ng"}">${T.ok?"できた！":"しょんない！"}</div>${m.k==="yori"&&!T.lock?`<div class="mid ng">戸締まり忘れてた！</div>`:""}<div class="row"><button id="nx">つぎへ</button></div>`;
-  document.getElementById("nx").onclick=intro;
+  document.getElementById("nx").onclick=G.kind==="kurabe"?()=>kNext(T):intro;
+}
+
+// くらべ：ふつうとラララで、何個までいけるか（2個から、できたら1個ずつ増える。同じ個数で2回まちがえたら終わり）
+const KMAX=10;
+function kurabe(){
+  if(G&&G.trials.length){saveSession();send(payload(false))}
+  RUN++;G=null;delete document.body.dataset.mode;st.classList.remove("intro");lead.hidden=true;st.style.alignItems="";st.style.textAlign="";
+  st.innerHTML=`<div class="mid">ふつう と ラララ くらべ</div>
+  <div style="max-width:560px">2個から始めて、できたら1個ずつ増えます。同じ個数で2回まちがえたら、そのモードは終わり。ふつうのあとに、「ら・ら・ら」と言い続けるループ封じで同じことをします。</div>
+  <input id="nm" autocomplete="off" maxlength="20" placeholder="ニックネーム" style="width:min(320px,100%)">
+  <div class="row"><button id="go">はじめる</button></div><div class="small" id="warn"></div>`;
+  const nm=document.getElementById("nm");
+  document.getElementById("go").onclick=()=>{const w=nm.value.trim();if(!w){document.getElementById("warn").textContent="名前を入れてね";nm.focus();return}
+    G={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:w,at:`くらべ ${now()}`,run:RUN,step:0,trials:[],plan:[0,3],kind:"kurabe",mi:0,n:2,miss:0,best:[0,0]};kIntro()};
+}
+function kIntro(){
+  if(!alive())return;
+  const m=MODES[G.plan[G.mi]];document.body.dataset.mode=m.k;st.classList.add("intro");
+  st.innerHTML=`<div class="small">くらべ ${G.mi+1} / 2</div><div class="big pop">${m.name}</div><div style="max-width:560px">${m.desc}</div><div class="small">2個から始めて、できたら1個ずつ増えます</div><div class="row"><button id="ok">はじめる</button></div>`;
+  document.getElementById("ok").onclick=()=>{st.classList.remove("intro");trial(m,G.n)};
+}
+function kNext(T){
+  if(!alive())return;
+  if(T.ok){G.best[G.mi]=Math.max(G.best[G.mi],T.n);G.miss=0;G.n++}else G.miss++;
+  if(G.miss>=2||G.n>KMAX){G.mi++;G.n=2;G.miss=0;if(G.mi>=2)return kFinish();return kIntro()}
+  trial(MODES[G.plan[G.mi]],G.n);
+}
+const payload=done=>{const o={id:G.id,name:G.name,at:G.at,done,trials:G.trials};if(G.kind==="kurabe"){o.kind="kurabe";o.best=G.best;o.prefix=G.plan.map(i=>Math.max(0,...G.trials.filter(t=>t.mode===MODES[i].k).map(t=>t.prefix||0)))}return o};
+function kFinish(){
+  delete document.body.dataset.mode;
+  const o=payload(true);G.step=99;saveSession();send(o);
+  const [a,b]=G.best,[pa,pb]=o.prefix,d=a-b;
+  G=null;
+  st.innerHTML=`<div class="big pop">おつかれさま！</div>
+  <div class="row" style="gap:28px"><div><div class="small">ふつう</div><div class="big">${a}個</div></div><div><div class="small">ラララ</div><div class="big">${b}個</div></div></div>
+  <div class="mid">差は <span style="color:var(--acc);font-size:1.6em">${d}</span> 個</div>
+  <div class="small">最初から順番どおりに言えた最大：ふつう ${pa}個 / ラララ ${pb}個</div>
+  <div class="small">${d>=2?"頭の中のループに、かなり助けられているタイプかも":d===1?"ループの助けは、ふつうくらい":"ループがなくても、あまり変わらないタイプかも"}（遊びなので診断ではありません）</div>`;
 }
 
 function yorimichi(){return new Promise(res=>{
@@ -226,19 +264,20 @@ function debug(){
 
 // 裏メニュー：URLの末尾に #ura を付けて開く
 function ura(){
-  if(G&&G.trials.length){saveSession();send({id:G.id,name:G.name,at:G.at,done:false,trials:G.trials})}
+  if(G&&G.trials.length){saveSession();send(payload(false))}
   RUN++;G=null;delete document.body.dataset.mode;st.classList.remove("intro");lead.hidden=true;st.style.alignItems="";st.style.textAlign="";
   st.innerHTML=`<div class="mid">裏メニュー：1つのモードだけ遊ぶ</div>
   <input id="nm" autocomplete="off" maxlength="20" placeholder="ニックネーム" style="width:min(320px,100%)">
   <div class="row">${MODES.map((m,i)=>`<button data-i="${i}" style="background:${["#e08a00","#3157d5","#22874a","#c2337a"][i]};border-color:transparent">${m.name}</button>`).join("")}</div>
-  <div class="small" id="warn">選んだモードを3個と4個で1回ずつ（25点満点）</div>`;
+  <div class="small" id="warn">選んだモードを3個と4個で1回ずつ（25点満点）</div><div class="row"><button class="ghost" id="kb">ふつう と ラララ くらべ</button></div>`;
+  document.getElementById("kb").onclick=()=>{location.hash="kurabe"};
   const nm=document.getElementById("nm");
   st.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>{const w=nm.value.trim();if(!w){document.getElementById("warn").textContent="名前を入れてね";nm.focus();return}
     const i=+b.dataset.i;G={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:w,at:`裏（${MODES[i].name}） ${now()}`,run:RUN,step:0,trials:[],plan:[i],ura:true};intro()});
 }
 
-function route(){if(location.hash==="#debug")debug();else if(location.hash==="#kanri")kanri();else if(location.hash==="#ura")ura();else home()}
-document.getElementById("top").onclick=()=>{if(location.hash==="#kanri")location.hash="";else if(location.hash==="#ura")ura();else home()};
+function route(){if(location.hash==="#debug")debug();else if(location.hash==="#kanri")kanri();else if(location.hash==="#ura")ura();else if(location.hash==="#kurabe")kurabe();else home()}
+document.getElementById("top").onclick=()=>{if(location.hash==="#kanri")location.hash="";else if(location.hash==="#ura")ura();else if(location.hash==="#kurabe")kurabe();else home()};
 addEventListener("hashchange",route);
 route();
 }</script></body></html>
