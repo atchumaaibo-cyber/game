@@ -4,7 +4,14 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff4dc,#1c1912);--ink:light-dark(#2b2214,#f5ecd8);--acc:light-dark(#e2602b,#ff8a55);--card:light-dark(#fff,#2a251b);--line:light-dark(#ecd9ad,#4a3f2b);--ok:light-dark(#2f8f4e,#5fd184);--ng:light-dark(#c8352b,#ff7a6e)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+body[data-mode=normal]{--bg:light-dark(#fff1c9,#2a2210);--acc:light-dark(#e08a00,#ffb83d);--line:light-dark(#f2d48a,#5a4a1e);--card:light-dark(#fffaea,#332a14)}
+body[data-mode=jama]{--bg:light-dark(#dfe8ff,#121a2e);--acc:light-dark(#3157d5,#7f9cff);--line:light-dark(#b6c6f3,#2e3b62);--card:light-dark(#f4f7ff,#19223a)}
+body[data-mode=yori]{--bg:light-dark(#dcf3e3,#0f2117);--acc:light-dark(#22874a,#5fd184);--line:light-dark(#a9dcb9,#24503a);--card:light-dark(#f3fbf6,#16291e)}
+body[data-mode=fuji]{--bg:light-dark(#ffe0ee,#2a1220);--acc:light-dark(#c2337a,#ff7ab5);--line:light-dark(#f3b3d1,#5a2542);--card:light-dark(#fff5fa,#33182a)}
+body,.stage{transition:background-color .4s}
+.stage.intro{background:var(--acc);color:#fff;border-color:var(--acc)}.stage.intro button{background:#fff;color:var(--acc);border-color:#fff}.stage.intro .steps i{background:rgba(255,255,255,.35)}.stage.intro .steps i.f{background:#fff}.stage.intro .small{opacity:.9}
+@media (prefers-reduced-motion:reduce){body,.stage{transition:none}}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "M PLUS Rounded 1c",sans-serif;overflow-x:clip}
 .wrap{max-width:960px;margin:0 auto;padding:16px}
@@ -70,6 +77,7 @@ function saveSession(){
 }
 
 function home(){
+  delete document.body.dataset.mode;st.classList.remove("intro");
   if(G&&G.trials.length){saveSession();send({id:G.id,name:G.name,at:G.at,done:false,trials:G.trials})}
   RUN++;G=null;lead.hidden=false;st.style.alignItems="";st.style.textAlign="";
   st.innerHTML=`<div class="mid">名前（ニックネーム）を入れてね</div>
@@ -84,11 +92,11 @@ function home(){
 function intro(){
   if(!alive())return;
   if(G.step>=8)return finish();
-  const m=MODES[Math.floor(G.step/2)];
+  const m=MODES[Math.floor(G.step/2)];document.body.dataset.mode=m.k;
   if(G.step%2===0){
-    lead.hidden=true;
+    lead.hidden=true;st.classList.add("intro");
     st.innerHTML=`${steps()}<div class="small">モード ${Math.floor(G.step/2)+1} / 4</div><div class="big pop">${m.name}</div><div style="max-width:560px">${m.desc}</div><div class="row"><button id="ok">はじめる</button></div>`;
-    document.getElementById("ok").onclick=()=>trial(m,SIZES[0]);
+    document.getElementById("ok").onclick=()=>{st.classList.remove("intro");trial(m,SIZES[0])};
   }else trial(m,SIZES[1]);
 }
 
@@ -159,6 +167,7 @@ function lockCheck(){return new Promise(res=>{
 })}
 
 function finish(){
+  delete document.body.dataset.mode;
   saveSession();
   send({id:G.id,name:G.name,at:G.at,done:true,trials:G.trials});
   const code="おつかいメモ:"+encode({id:G.id,name:G.name,at:G.at,done:true,trials:G.trials});
@@ -178,6 +187,7 @@ function finish(){
 
 // 管理画面：URLの末尾に #kanri を付けて開く
 function kanri(){
+  delete document.body.dataset.mode;st.classList.remove("intro");
   RUN++;G=null;lead.hidden=true;
   const all=load();
   const cols=MODES.flatMap(m=>SIZES.map(n=>({m,n})));
