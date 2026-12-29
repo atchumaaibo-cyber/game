@@ -122,7 +122,7 @@ async function trial(m,n){
   T.answer=pick;T.ok=list.every((x,i)=>x===pick[i]);T.hit=list.filter((x,i)=>x===pick[i]).length;T.prefix=(()=>{let k=0;while(k<n&&pick[k]===list[k])k++;return k})();
   if(m.k==="yori"){T.lock=await lockCheck();if(!alive())return}
   G.trials.push(T);G.step++;saveSession();
-  st.innerHTML=G.kind==="kurabe"?`<div class="small">最初から順番どおりに</div><div class="big pop">${T.prefix}個</div><div class="small">正解：${list.map(esc).join(" → ")}</div><div class="row"><button id="nx">つぎへ</button></div>`:`<div class="big pop ${T.ok?"ok":"ng"}">${T.ok?"できた！":"しょんない！"}</div>${m.k==="yori"&&!T.lock?`<div class="mid ng">戸締まり忘れてた！</div>`:""}<div class="row"><button id="nx">つぎへ</button></div>`;
+  st.innerHTML=G.kind==="kurabe"?`<div class="small">最初から順番どおりに</div><div class="big pop">${T.prefix}個</div><div class="small">正解：${list.map(esc).join(" → ")}</div><div class="row"><button id="nx">つぎへ</button></div>`:`<div class="big pop ${T.ok?"ok":"ng"}">${T.ok?"できた！":"おしいね。しょんない"}</div>${m.k==="yori"&&!T.lock?`<div class="mid ng">戸締まり忘れてた！</div>`:""}<div class="row"><button id="nx">つぎへ</button></div>`;
   document.getElementById("nx").onclick=G.kind==="kurabe"?()=>kNext(T):intro;
 }
 
@@ -281,5 +281,7 @@ function ura(){
 function route(){if(location.hash==="#debug")debug();else if(location.hash==="#kanri")kanri();else if(location.hash==="#ura")ura();else if(location.hash==="#kurabe")kurabe();else home()}
 document.getElementById("top").onclick=()=>{if(location.hash==="#kanri")location.hash="";else if(location.hash==="#ura")ura();else if(location.hash==="#kurabe")kurabe();else home()};
 addEventListener("hashchange",route);
+// 隠し入口：タイトル「おつかいメモ」を3秒以内に5回タップすると管理画面（アプリ内でURLを変えられない時用）
+(()=>{let n=0,t=0;document.querySelector("h1").addEventListener("click",()=>{const now=Date.now();if(now-t>3000)n=0;t=now;n++;if(n>=5){n=0;location.hash="kanri";route()}})})();
 route();
 }</script></body></html>
