@@ -111,9 +111,9 @@ async function trial(m,n){
   const half=Math.ceil(n/2);
   for(let i=0;i<n;i++){
     if(m.k==="yori"&&i===half){T.yoriSec=await yorimichi();if(!alive())return;T.where=await whereWas(i,n);if(!alive())return}
-    st.innerHTML=`<div class="small">${i+1} / ${n}</div><div class="big pop">${list[i]}</div>`;
+    st.innerHTML=`<div class="mid">${n}個のうち <b style="color:var(--acc)">${i+1}個目</b></div><div class="big pop">${list[i]}</div>`;
     await wait(1300);if(!alive())return;
-    st.innerHTML=`<div class="small">${i+1} / ${n}</div><div class="big">　</div>`;await wait(250);if(!alive())return;
+    st.innerHTML=`<div class="mid">${n}個のうち <b style="color:var(--acc)">${i+1}個目</b></div><div class="big">　</div>`;await wait(250);if(!alive())return;
   }
   if(m.k==="jama"){T.calc=0;for(let q=0;q<2;q++){T.calc+=await jama(q);if(!alive())return}}
   const t0=Date.now();
@@ -202,7 +202,7 @@ function recall(list){return new Promise(res=>{
 function lockCheck(){return new Promise(res=>{
   st.innerHTML=`<div class="mid">答えました</div><div class="row"><button id="nx">つぎへ</button><button class="ghost" id="lk">戸締まり</button></div><div class="small" id="lkm"></div>`;
   let locked=false;
-  document.getElementById("lk").onclick=e=>{locked=true;e.target.disabled=true;document.getElementById("lkm").textContent="戸締まりした"};
+  document.getElementById("lk").onclick=async e=>{locked=true;st.querySelectorAll("button").forEach(x=>x.disabled=true);document.getElementById("lkm").textContent="戸締まりした";await wait(700);if(alive())res(true)};
   document.getElementById("nx").onclick=()=>res(locked);
 })}
 
