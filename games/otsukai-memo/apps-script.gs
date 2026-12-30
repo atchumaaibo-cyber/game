@@ -1,8 +1,14 @@
-// おつかいメモの記録を受け取る（v3：くらべ＝5個×3回、最初から言えた数）
+// おつかいメモの記録を受け取る（v4：終わった後の感想を「感想」タブへ）
 function doPost(e) {
   var d = JSON.parse(e.postData.contents);
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var now = new Date();
+  if (d.kind === 'kansou') {
+    var ks = ss.getSheetByName('感想') || ss.insertSheet('感想');
+    if (ks.getLastRow() === 0) ks.appendRow(['受信日時','ID','名前','開始','感想']);
+    ks.appendRow([now, d.id, d.name, d.at, d.text]);
+    return ContentService.createTextOutput('ok');
+  }
   var names = {normal:'ふつう', jama:'じゃまあり', yori:'寄り道あり', fuji:'ループ封じ'};
   var pt = function(t){ return t.ok ? (t.n === 3 ? 10 : 15) : 0; };
 

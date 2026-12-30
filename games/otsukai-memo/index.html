@@ -216,13 +216,18 @@ function finish(){
   const full=!G.ura;const max=G.plan.length*25;
   const msg=!full?"裏メニュー、おつかれさま！":total>=70?"King of お使い<br>もう言うことがありません。王様です。神様です！":total>=60?"おどろき！<br>お使いマスター！":total>=50?"すごいね～":"ここまでやりきったのがえらい！";
   const rows=G.plan.map(i=>MODES[i]).map(m=>`<tr><td>${m.name}</td>${SIZES.map(n=>{const t=G.trials.find(x=>x.mode===m.k&&x.n===n);return `<td><span class="${t&&t.ok?"ok":"ng"}">${t&&t.ok?"○":"×"}</span> ${n}個 ${t?pt(t):0}点</td>`}).join("")}<td><b>${G.trials.filter(x=>x.mode===m.k).reduce((a,t)=>a+pt(t),0)}点</b></td></tr>`).join("");
+  const who={id:G.id,name:G.name,at:G.at};
   G=null;
   st.innerHTML=`<div class="big pop">おつかれさま！</div>
   <div class="mid">合計 <span style="font-size:1.8em">${total}</span> / ${max}点</div>
   <div class="mid" style="color:var(--acc)">${msg}</div>
   <div class="scroll" style="max-width:560px"><table><tr><th>モード</th><th>3個（10点）</th><th>4個（15点）</th><th>小計</th></tr>${rows}</table></div>
   <div class="small">記録は自動であっちに届きます。うまく届かないときだけ、下のボタンでコードをコピーして送ってね。</div>
-  <div class="row"><button id="cp">送る用のコードをコピー</button></div><div class="small" id="cpm"></div>`;
+  <div class="row"><button id="cp">送る用のコードをコピー</button></div><div class="small" id="cpm"></div>
+  <div class="mid" style="margin-top:1em">やってみた感想（なんでもOK）</div>
+  <textarea id="ks" rows="4" style="width:100%;max-width:560px;font-size:1em;box-sizing:border-box" placeholder="例：途中で割り込まれると急にダメになる／前の問題と記憶が混ざった"></textarea>
+  <div class="row"><button id="ksb">感想を送る</button></div><div class="small" id="ksm"></div>`;
+  document.getElementById("ksb").onclick=()=>{const t=document.getElementById("ks").value.trim();const m=document.getElementById("ksm");if(!t){m.textContent="感想を書いてから押してね";return}const ok=send({kind:"kansou",...who,text:t});m.textContent=ok?"ありがとう！届きました":"送れませんでした"};
   document.getElementById("cp").onclick=async()=>{const m=document.getElementById("cpm");try{await navigator.clipboard.writeText(code);m.textContent="コピーしました"}catch(e){m.innerHTML="コピーできなかったので、これを長押しでコピーしてね<br><code>"+esc(code)+"</code>"}};
 }
 
