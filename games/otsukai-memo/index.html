@@ -111,9 +111,9 @@ async function trial(m,n){
   const half=Math.ceil(n/2);
   for(let i=0;i<n;i++){
     if(m.k==="yori"&&i===half){T.yoriSec=await yorimichi();if(!alive())return;T.where=await whereWas(i,n);if(!alive())return}
-    st.innerHTML=`<div class="small">${i+1} / ${n}</div><div class="big pop">${list[i]}</div>`;
+    st.innerHTML=`<div class="mid">${n}個のうち <b style="color:var(--acc)">${i+1}個目</b></div><div class="big pop">${list[i]}</div>`;
     await wait(1300);if(!alive())return;
-    st.innerHTML=`<div class="small">${i+1} / ${n}</div><div class="big">　</div>`;await wait(250);if(!alive())return;
+    st.innerHTML=`<div class="mid">${n}個のうち <b style="color:var(--acc)">${i+1}個目</b></div><div class="big">　</div>`;await wait(250);if(!alive())return;
   }
   if(m.k==="jama"){T.calc=0;for(let q=0;q<2;q++){T.calc+=await jama(q);if(!alive())return}}
   const t0=Date.now();
@@ -202,7 +202,7 @@ function recall(list){return new Promise(res=>{
 function lockCheck(){return new Promise(res=>{
   st.innerHTML=`<div class="mid">答えました</div><div class="row"><button id="nx">つぎへ</button><button class="ghost" id="lk">戸締まり</button></div><div class="small" id="lkm"></div>`;
   let locked=false;
-  document.getElementById("lk").onclick=e=>{locked=true;e.target.disabled=true;document.getElementById("lkm").textContent="戸締まりした"};
+  document.getElementById("lk").onclick=async e=>{locked=true;st.querySelectorAll("button").forEach(x=>x.disabled=true);document.getElementById("lkm").textContent="戸締まりした";await wait(700);if(alive())res(true)};
   document.getElementById("nx").onclick=()=>res(locked);
 })}
 
@@ -216,13 +216,18 @@ function finish(){
   const full=!G.ura;const max=G.plan.length*25;
   const msg=!full?"裏メニュー、おつかれさま！":total>=70?"King of お使い<br>もう言うことがありません。王様です。神様です！":total>=60?"おどろき！<br>お使いマスター！":total>=50?"すごいね～":"ここまでやりきったのがえらい！";
   const rows=G.plan.map(i=>MODES[i]).map(m=>`<tr><td>${m.name}</td>${SIZES.map(n=>{const t=G.trials.find(x=>x.mode===m.k&&x.n===n);return `<td><span class="${t&&t.ok?"ok":"ng"}">${t&&t.ok?"○":"×"}</span> ${n}個 ${t?pt(t):0}点</td>`}).join("")}<td><b>${G.trials.filter(x=>x.mode===m.k).reduce((a,t)=>a+pt(t),0)}点</b></td></tr>`).join("");
+  const who={id:G.id,name:G.name,at:G.at};
   G=null;
   st.innerHTML=`<div class="big pop">おつかれさま！</div>
   <div class="mid">合計 <span style="font-size:1.8em">${total}</span> / ${max}点</div>
   <div class="mid" style="color:var(--acc)">${msg}</div>
   <div class="scroll" style="max-width:560px"><table><tr><th>モード</th><th>3個（10点）</th><th>4個（15点）</th><th>小計</th></tr>${rows}</table></div>
   <div class="small">記録は自動であっちに届きます。うまく届かないときだけ、下のボタンでコードをコピーして送ってね。</div>
-  <div class="row"><button id="cp">送る用のコードをコピー</button></div><div class="small" id="cpm"></div>`;
+  <div class="row"><button id="cp">送る用のコードをコピー</button></div><div class="small" id="cpm"></div>
+  <div class="mid" style="margin-top:1em">やってみた感想（なんでもOK）</div>
+  <textarea id="ks" rows="4" style="width:100%;max-width:560px;font-size:1em;box-sizing:border-box" placeholder="例：途中で割り込まれると急にダメになる／前の問題と記憶が混ざった"></textarea>
+  <div class="row"><button id="ksb">感想を送る</button></div><div class="small" id="ksm"></div>`;
+  document.getElementById("ksb").onclick=()=>{const t=document.getElementById("ks").value.trim();const m=document.getElementById("ksm");if(!t){m.textContent="感想を書いてから押してね";return}const ok=send({kind:"kansou",...who,text:t});m.textContent=ok?"ありがとう！届きました":"送れませんでした"};
   document.getElementById("cp").onclick=async()=>{const m=document.getElementById("cpm");try{await navigator.clipboard.writeText(code);m.textContent="コピーしました"}catch(e){m.innerHTML="コピーできなかったので、これを長押しでコピーしてね<br><code>"+esc(code)+"</code>"}};
 }
 
